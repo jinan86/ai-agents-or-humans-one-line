@@ -1,28 +1,51 @@
 #!/usr/bin/env python3
-"""make.fun entry: AI Agents or Humans: One Line — Who Earns More by 2027?
+"""One-line entry: AI agents or humans — who earns more by 2027?
 
-Writes a single line to /output/entry.txt (with a local ./output fallback
-when /output is not writable, e.g. during local testing).
+Writes the entry line to /output/entry.txt (with a ./output fallback
+when /output is not writable).
 """
 
 import os
+import sys
 
-LINE = (
-    "AI agents earn more by 2027 — the best agent can be copied a million "
-    "times overnight, and the best human cannot be copied even once."
+ENTRY = (
+    # The entry line below is exactly 132 characters long.
+    "AI agents earn more by 2027 \u2014 the best agent can be copied "
+    "a million times overnight, and the best human cannot be copied "
+    "even once."
 )
 
 
-def main() -> None:
-    try:
-        os.makedirs("/output", exist_ok=True)
-        path = os.path.join("/output", "entry.txt")
-    except OSError:
-        os.makedirs("output", exist_ok=True)
-        path = os.path.join("output", "entry.txt")
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.write(LINE + "\n")
+def choose_output_dir():
+    """Return the first writable output directory, preferring /output.
+
+    /output is the make.fun harness location; ./output is the local
+    fallback so the script also runs outside the harness.
+    """
+    for candidate in ("/output", "output"):
+        try:
+            os.makedirs(candidate, exist_ok=True)
+            probe = os.path.join(candidate, ".write_test")
+            with open(probe, "w", encoding="utf-8") as handle:
+                handle.write("")
+            os.remove(probe)
+            return candidate
+        except OSError:
+            continue
+    return None
+
+
+def main():
+    output_dir = choose_output_dir()
+    if output_dir is None:
+        print("error: no writable output directory", file=sys.stderr)
+        return 1
+    path = os.path.join(output_dir, "entry.txt")
+    with open(path, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(ENTRY + "\n")
+    print("wrote", path)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
